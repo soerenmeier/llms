@@ -442,12 +442,12 @@ pub struct Usage {
 	pub input_tokens: u32,
 	pub output_tokens: u32,
 	/// Input tokens read from the prompt cache, providers bill them for a
-	/// fraction of the normal input price. Only reported by OpenRouter for
-	/// now, else 0.
+	/// fraction of the normal input price. Only reported by OpenRouter and
+	/// Anthropic for now, else 0.
 	pub cached_input_tokens: u32,
 	/// Input tokens written to the prompt cache, Anthropic bills them for
-	/// a bit more than normal input. Only reported by OpenRouter for now,
-	/// else 0.
+	/// a bit more than normal input. Only reported by OpenRouter and
+	/// Anthropic for now, else 0.
 	pub cache_write_tokens: u32,
 }
 

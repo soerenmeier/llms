@@ -15,10 +15,12 @@ use crate::{
 };
 
 const ANTHROPIC_VERSION: &str = "2023-06-01";
-const DEFAULT_MAX_TOKENS: u32 = 8096;
+/// Room for long answers like whole files written by a tool call, a cut off
+/// tool call can't be parsed.
+const DEFAULT_MAX_TOKENS: u32 = 32768;
 /// Used when adaptive thinking is on; the model needs room for both
 /// reasoning and the final answer within this single cap.
-const EFFORT_MAX_TOKENS: u32 = 32768;
+const EFFORT_MAX_TOKENS: u32 = 65536;
 
 #[derive(Clone)]
 pub struct Anthropic {
@@ -51,6 +53,7 @@ impl Anthropic {
 			thinking: Option<Thinking>,
 			#[serde(skip_serializing_if = "Option::is_none")]
 			output_config: Option<OutputConfig>,
+			cache_control: CacheControl,
 			stream: bool,
 		}
 
@@ -69,6 +72,10 @@ impl Anthropic {
 			tools: &req.tools,
 			thinking,
 			output_config,
+			// automatic caching: the breakpoint moves to the end of every
+			// request, so a growing conversation reads its earlier part from
+			// the cache (about a tenth of the input price)
+			cache_control: CacheControl { kind: "ephemeral" },
 			stream: true,
 		};
 
@@ -172,6 +179,12 @@ pub struct Request {
 #[serde(tag = "type", rename_all = "snake_case")]
 enum Thinking {
 	Adaptive,
+}
+
+#[derive(Debug, Serialize)]
+struct CacheControl {
+	#[serde(rename = "type")]
+	kind: &'static str,
 }
 
 #[derive(Debug, Serialize)]
@@ -368,9 +381,15 @@ pub struct MessageStartData {
 	pub usage: Option<MessageStartUsage>,
 }
 
+/// `input_tokens` doesn't include the tokens read from or written to the
+/// cache.
 #[derive(Debug, Deserialize, Clone)]
 pub struct MessageStartUsage {
 	pub input_tokens: u32,
+	#[serde(default)]
+	pub cache_read_input_tokens: Option<u32>,
+	#[serde(default)]
+	pub cache_creation_input_tokens: Option<u32>,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -580,9 +599,14 @@ impl LlmResponseStream for ResponseStream {
 			match ev {
 				Event::MessageStart { message } => {
 					if let Some(usage) = message.usage {
-						self.usage
-							.get_or_insert_with(llms::Usage::default)
-							.input_tokens = usage.input_tokens;
+						let read = usage.cache_read_input_tokens.unwrap_or(0);
+						let write =
+							usage.cache_creation_input_tokens.unwrap_or(0);
+						let u =
+							self.usage.get_or_insert_with(llms::Usage::default);
+						u.input_tokens = usage.input_tokens + read + write;
+						u.cached_input_tokens = read;
+						u.cache_write_tokens = write;
 					}
 					continue;
 				}
