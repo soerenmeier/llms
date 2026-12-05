@@ -99,8 +99,8 @@ impl LlmProvider for OpenAi {
 		req: &llms::Request,
 	) -> Result<Self::Stream, LlmsError> {
 		let model = match &req.model {
-			llms::Model::Gpt6Astra => OpenAiModel::Gpt6Astra,
-			llms::Model::Gpt6_1Sol => OpenAiModel::Gpt6_1Sol,
+			llms::Model::Gpt6_2Astra => OpenAiModel::Gpt6_2Astra,
+			llms::Model::Gpt6_2Sol => OpenAiModel::Gpt6_2Sol,
 			llms::Model::Gpt6Luna => OpenAiModel::Gpt6Luna,
 			m => unreachable!("unsupported model: {m:?}"),
 		};
@@ -319,10 +319,10 @@ impl From<OpenAiError> for LlmsError {
 
 #[derive(Debug, Serialize, Deserialize, Clone, Copy)]
 pub enum OpenAiModel {
-	#[serde(rename = "gpt-6-astra")]
-	Gpt6Astra,
-	#[serde(rename = "gpt-6.1-sol")]
-	Gpt6_1Sol,
+	#[serde(rename = "gpt-6.2-astra")]
+	Gpt6_2Astra,
+	#[serde(rename = "gpt-6.2-sol")]
+	Gpt6_2Sol,
 	#[serde(rename = "gpt-6-luna")]
 	Gpt6Luna,
 }
@@ -330,8 +330,8 @@ pub enum OpenAiModel {
 impl OpenAiModel {
 	pub fn as_str(&self) -> &'static str {
 		match self {
-			OpenAiModel::Gpt6Astra => "gpt-6-astra",
-			OpenAiModel::Gpt6_1Sol => "gpt-6.1-sol",
+			OpenAiModel::Gpt6_2Astra => "gpt-6.2-astra",
+			OpenAiModel::Gpt6_2Sol => "gpt-6.2-sol",
 			OpenAiModel::Gpt6Luna => "gpt-6-luna",
 		}
 	}

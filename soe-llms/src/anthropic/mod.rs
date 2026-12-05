@@ -121,7 +121,7 @@ impl LlmProvider for Anthropic {
 		req: &llms::Request,
 	) -> Result<Self::Stream, LlmsError> {
 		let model = match &req.model {
-			llms::Model::ClaudeFable5_1 => AnthropicModel::Fable5_1,
+			llms::Model::ClaudeFable5_2 => AnthropicModel::Fable5_2,
 			llms::Model::ClaudeOpus5_5 => AnthropicModel::Opus5_5,
 			llms::Model::ClaudeSonnet5_5 => AnthropicModel::Sonnet5_5,
 			llms::Model::ClaudeHaiku5_5 => AnthropicModel::Haiku5_5,
@@ -329,7 +329,7 @@ impl From<llms::Tool> for ApiTool {
 
 #[derive(Debug, Clone, Copy)]
 pub enum AnthropicModel {
-	Fable5_1,
+	Fable5_2,
 	Opus5_5,
 	Sonnet5_5,
 	Haiku5_5,
@@ -338,7 +338,7 @@ pub enum AnthropicModel {
 impl AnthropicModel {
 	pub fn as_str(&self) -> &'static str {
 		match self {
-			AnthropicModel::Fable5_1 => "claude-fable-5-1",
+			AnthropicModel::Fable5_2 => "claude-fable-5-2",
 			AnthropicModel::Opus5_5 => "claude-opus-5-5",
 			AnthropicModel::Sonnet5_5 => "claude-sonnet-5-5",
 			AnthropicModel::Haiku5_5 => "claude-haiku-5-5",

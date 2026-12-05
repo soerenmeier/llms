@@ -34,7 +34,7 @@ async fn main() {
 	let mut req = Request {
 		input: vec![],
 		instructions: "You are a helpful assistant.".into(),
-		model: Model::Gpt6_1Sol,
+		model: Model::Gpt6_2Sol,
 		user_id: "example_script".into(),
 		tools: vec![Tool {
 			name: "test_toolcall".into(),

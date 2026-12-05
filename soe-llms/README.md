@@ -8,11 +8,11 @@ supported:
 
 ```rust
 pub enum Model {
-    Gpt6Astra,
-    Gpt6_1Sol,
+    Gpt6_2Astra,
+    Gpt6_2Sol,
     Gpt6Luna,
 
-    ClaudeFable5_1,
+    ClaudeFable5_2,
     ClaudeOpus5_5,
     ClaudeSonnet5_5,
     ClaudeHaiku5_5,

@@ -104,11 +104,11 @@ pub enum Role {
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub enum Model {
-	Gpt6Astra,
-	Gpt6_1Sol,
+	Gpt6_2Astra,
+	Gpt6_2Sol,
 	Gpt6Luna,
 
-	ClaudeFable5_1,
+	ClaudeFable5_2,
 	ClaudeOpus5_5,
 	ClaudeSonnet5_5,
 	ClaudeHaiku5_5,
@@ -132,10 +132,10 @@ pub enum Model {
 
 impl Model {
 	pub const ALL: &'static [Model] = &[
-		Model::Gpt6Astra,
-		Model::Gpt6_1Sol,
+		Model::Gpt6_2Astra,
+		Model::Gpt6_2Sol,
 		Model::Gpt6Luna,
-		Model::ClaudeFable5_1,
+		Model::ClaudeFable5_2,
 		Model::ClaudeOpus5_5,
 		Model::ClaudeSonnet5_5,
 		Model::ClaudeHaiku5_5,
@@ -155,10 +155,10 @@ impl Model {
 	/// a vision-capable model for image requests; custom routes depend on the
 	/// selected model.
 	pub const ALL_IMAGES: &'static [Model] = &[
-		Model::Gpt6Astra,
-		Model::Gpt6_1Sol,
+		Model::Gpt6_2Astra,
+		Model::Gpt6_2Sol,
 		Model::Gpt6Luna,
-		Model::ClaudeFable5_1,
+		Model::ClaudeFable5_2,
 		Model::ClaudeOpus5_5,
 		Model::ClaudeSonnet5_5,
 		Model::ClaudeHaiku5_5,
@@ -182,9 +182,9 @@ impl Model {
 	/// [`Usage::fraction_used`].
 	pub fn context_window(&self) -> u32 {
 		match self {
-			Model::Gpt6Astra | Model::Gpt6_1Sol | Model::Gpt6Luna => 1_050_000,
+			Model::Gpt6_2Astra | Model::Gpt6_2Sol | Model::Gpt6Luna => 1_050_000,
 
-			Model::ClaudeFable5_1
+			Model::ClaudeFable5_2
 			| Model::ClaudeOpus5_5
 			| Model::ClaudeSonnet5_5
 			| Model::ClaudeHaiku5_5 => 1_000_000,
@@ -341,13 +341,13 @@ impl Llms {
 		}
 
 		match &req.model {
-			Model::Gpt6Astra | Model::Gpt6_1Sol | Model::Gpt6Luna => {
+			Model::Gpt6_2Astra | Model::Gpt6_2Sol | Model::Gpt6Luna => {
 				let llm = self.inner.open_ai.as_ref().ok_or_else(|| {
 					LlmsError::LlmNotConfigured("OpenAI".into())
 				})?;
 				LlmProvider::request(llm, req).await.map(Into::into)
 			}
-			Model::ClaudeFable5_1
+			Model::ClaudeFable5_2
 			| Model::ClaudeOpus5_5
 			| Model::ClaudeSonnet5_5
 			| Model::ClaudeHaiku5_5 => {
