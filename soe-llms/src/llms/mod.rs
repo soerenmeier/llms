@@ -113,7 +113,7 @@ pub enum Model {
 	ClaudeSonnet5_5,
 	ClaudeHaiku5_5,
 
-	Gemini4Argon,
+	Gemini4Carbon,
 	GeminiFlash3_8,
 	GeminiFlash3_5Lite,
 
@@ -139,7 +139,7 @@ impl Model {
 		Model::ClaudeOpus5_5,
 		Model::ClaudeSonnet5_5,
 		Model::ClaudeHaiku5_5,
-		Model::Gemini4Argon,
+		Model::Gemini4Carbon,
 		Model::GeminiFlash3_8,
 		Model::GeminiFlash3_5Lite,
 		Model::Grok4_7,
@@ -162,7 +162,7 @@ impl Model {
 		Model::ClaudeOpus5_5,
 		Model::ClaudeSonnet5_5,
 		Model::ClaudeHaiku5_5,
-		Model::Gemini4Argon,
+		Model::Gemini4Carbon,
 		Model::GeminiFlash3_8,
 		Model::GeminiFlash3_5Lite,
 		Model::Grok4_7,
@@ -189,7 +189,7 @@ impl Model {
 			| Model::ClaudeSonnet5_5
 			| Model::ClaudeHaiku5_5 => 1_000_000,
 
-			Model::Gemini4Argon
+			Model::Gemini4Carbon
 			| Model::GeminiFlash3_8
 			| Model::GeminiFlash3_5Lite => 1_048_576,
 
@@ -356,7 +356,7 @@ impl Llms {
 				})?;
 				LlmProvider::request(llm, req).await.map(Into::into)
 			}
-			Model::Gemini4Argon
+			Model::Gemini4Carbon
 			| Model::GeminiFlash3_8
 			| Model::GeminiFlash3_5Lite => {
 				let llm = self.inner.google.as_ref().ok_or_else(|| {

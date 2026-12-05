@@ -22,7 +22,7 @@ pub enum Model {
 	ClaudeSonnet5_5,
 	ClaudeHaiku5_5,
 
-	Gemini4Argon,
+	Gemini4Carbon,
 	GeminiFlash3_8,
 	GeminiFlash3_5Lite,
 
