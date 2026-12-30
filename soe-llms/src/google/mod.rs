@@ -121,7 +121,8 @@ impl LlmProvider for Google {
 	) -> Result<Self::Stream, LlmsError> {
 		let model = match &req.model {
 			llms::Model::Gemini4Carbon => GeminiModel::Carbon4,
-			llms::Model::GeminiFlash3_8 => GeminiModel::Flash3_8,
+			llms::Model::Gemini4Neon => GeminiModel::Neon4,
+			llms::Model::GeminiHelium => GeminiModel::Helium,
 			llms::Model::GeminiFlash3_5Lite => GeminiModel::Flash3_5Lite,
 			m => unreachable!("unsupported model: {m:?}"),
 		};
@@ -334,7 +335,8 @@ impl From<llms::Tool> for ApiTool {
 #[derive(Debug, Clone, Copy)]
 pub enum GeminiModel {
 	Carbon4,
-	Flash3_8,
+	Neon4,
+	Helium,
 	Flash3_5Lite,
 }
 
@@ -342,7 +344,8 @@ impl GeminiModel {
 	pub fn as_str(&self) -> &'static str {
 		match self {
 			GeminiModel::Carbon4 => "gemini-4-carbon",
-			GeminiModel::Flash3_8 => "gemini-3.8-flash",
+			GeminiModel::Neon4 => "gemini-4-neon",
+			GeminiModel::Helium => "gemini-helium",
 			GeminiModel::Flash3_5Lite => "gemini-3.5-flash-lite",
 		}
 	}

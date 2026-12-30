@@ -90,8 +90,8 @@ impl LlmProvider for Mistral {
 		}
 
 		let model = match &req.model {
-			llms::Model::MistralLarge => MistralModel::Large,
-			llms::Model::MistralMedium => MistralModel::Medium,
+			llms::Model::MistralLarge4 => MistralModel::Large4,
+			llms::Model::Mistral5Flash => MistralModel::Flash5,
 			llms::Model::MistralSmall => MistralModel::Small,
 			llms::Model::Ministral14b => MistralModel::Ministral14b,
 			m => unreachable!("unsupported model: {m:?}"),
@@ -125,8 +125,8 @@ pub struct Request {
 
 #[derive(Debug, Clone, Copy)]
 pub enum MistralModel {
-	Large,
-	Medium,
+	Large4,
+	Flash5,
 	Small,
 	Ministral14b,
 }
@@ -134,8 +134,8 @@ pub enum MistralModel {
 impl MistralModel {
 	pub fn as_str(&self) -> &'static str {
 		match self {
-			MistralModel::Large => "mistral-large-latest",
-			MistralModel::Medium => "mistral-medium-latest",
+			MistralModel::Large4 => "mistral-large-4-0",
+			MistralModel::Flash5 => "mistral-5-flash",
 			MistralModel::Small => "mistral-small-latest",
 			MistralModel::Ministral14b => "ministral-14b-latest",
 		}

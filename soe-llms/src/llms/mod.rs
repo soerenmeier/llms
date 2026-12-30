@@ -104,50 +104,52 @@ pub enum Role {
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub enum Model {
-	Gpt6_2Astra,
+	Gpt6_3Astra,
 	Gpt6_2Sol,
 	Gpt6Luna,
 
 	ClaudeFable5_2,
-	ClaudeOpus5_5,
-	ClaudeSonnet5_5,
+	ClaudeOpus5_6,
+	ClaudeSonnet5_6,
 	ClaudeHaiku5_5,
 
 	Gemini4Carbon,
-	GeminiFlash3_8,
+	Gemini4Neon,
+	GeminiHelium,
 	GeminiFlash3_5Lite,
 
 	Grok4_7,
 
-	MistralLarge,
-	MistralMedium,
+	MistralLarge4,
+	Mistral5Flash,
 	MistralSmall,
 	Ministral14b,
 
 	// At the moment tool calls are not supported
-	Apertus8bInstruct,
+	Apertus1_5_70b,
 
 	OpenRouter(Option<String>),
 }
 
 impl Model {
 	pub const ALL: &'static [Model] = &[
-		Model::Gpt6_2Astra,
+		Model::Gpt6_3Astra,
 		Model::Gpt6_2Sol,
 		Model::Gpt6Luna,
 		Model::ClaudeFable5_2,
-		Model::ClaudeOpus5_5,
-		Model::ClaudeSonnet5_5,
+		Model::ClaudeOpus5_6,
+		Model::ClaudeSonnet5_6,
 		Model::ClaudeHaiku5_5,
 		Model::Gemini4Carbon,
-		Model::GeminiFlash3_8,
+		Model::Gemini4Neon,
+		Model::GeminiHelium,
 		Model::GeminiFlash3_5Lite,
 		Model::Grok4_7,
-		Model::MistralLarge,
-		Model::MistralMedium,
+		Model::MistralLarge4,
+		Model::Mistral5Flash,
 		Model::MistralSmall,
 		Model::Ministral14b,
-		Model::Apertus8bInstruct,
+		Model::Apertus1_5_70b,
 		Model::OpenRouter(None),
 	];
 
@@ -155,19 +157,20 @@ impl Model {
 	/// a vision-capable model for image requests; custom routes depend on the
 	/// selected model.
 	pub const ALL_IMAGES: &'static [Model] = &[
-		Model::Gpt6_2Astra,
+		Model::Gpt6_3Astra,
 		Model::Gpt6_2Sol,
 		Model::Gpt6Luna,
 		Model::ClaudeFable5_2,
-		Model::ClaudeOpus5_5,
-		Model::ClaudeSonnet5_5,
+		Model::ClaudeOpus5_6,
+		Model::ClaudeSonnet5_6,
 		Model::ClaudeHaiku5_5,
 		Model::Gemini4Carbon,
-		Model::GeminiFlash3_8,
+		Model::Gemini4Neon,
+		Model::GeminiHelium,
 		Model::GeminiFlash3_5Lite,
 		Model::Grok4_7,
-		Model::MistralLarge,
-		Model::MistralMedium,
+		Model::MistralLarge4,
+		Model::Mistral5Flash,
 		Model::MistralSmall,
 		Model::Ministral14b,
 		Model::OpenRouter(None),
@@ -182,25 +185,27 @@ impl Model {
 	/// [`Usage::fraction_used`].
 	pub fn context_window(&self) -> u32 {
 		match self {
-			Model::Gpt6_2Astra | Model::Gpt6_2Sol | Model::Gpt6Luna => 1_050_000,
+			Model::Gpt6_3Astra | Model::Gpt6_2Sol | Model::Gpt6Luna => {
+				1_050_000
+			}
 
 			Model::ClaudeFable5_2
-			| Model::ClaudeOpus5_5
-			| Model::ClaudeSonnet5_5
+			| Model::ClaudeOpus5_6
+			| Model::ClaudeSonnet5_6
 			| Model::ClaudeHaiku5_5 => 1_000_000,
 
 			Model::Gemini4Carbon
-			| Model::GeminiFlash3_8
+			| Model::Gemini4Neon
+			| Model::GeminiHelium
 			| Model::GeminiFlash3_5Lite => 1_048_576,
 
 			Model::Grok4_7 => 500_000,
 
-			Model::MistralLarge
-			| Model::MistralMedium
-			| Model::MistralSmall
-			| Model::Ministral14b => 256_000,
+			Model::MistralLarge4 | Model::Mistral5Flash => 1_048_576,
 
-			Model::Apertus8bInstruct => 65_536,
+			Model::MistralSmall | Model::Ministral14b => 256_000,
+
+			Model::Apertus1_5_70b => 262_144,
 
 			// The real context window depends on whichever model OpenRouter
 			// routes to; this is only a conservative default.
@@ -331,9 +336,10 @@ impl Llms {
 						));
 					}
 
-					if matches!(req.model, Model::Apertus8bInstruct) {
+					if matches!(req.model, Model::Apertus1_5_70b) {
 						return Err(LlmsError::InvalidInput(
-							"image inputs are not supported by Apertus8bInstruct".into(),
+							"image inputs are not supported by Apertus1_5_70b"
+								.into(),
 						));
 					}
 				}
@@ -341,15 +347,15 @@ impl Llms {
 		}
 
 		match &req.model {
-			Model::Gpt6_2Astra | Model::Gpt6_2Sol | Model::Gpt6Luna => {
+			Model::Gpt6_3Astra | Model::Gpt6_2Sol | Model::Gpt6Luna => {
 				let llm = self.inner.open_ai.as_ref().ok_or_else(|| {
 					LlmsError::LlmNotConfigured("OpenAI".into())
 				})?;
 				LlmProvider::request(llm, req).await.map(Into::into)
 			}
 			Model::ClaudeFable5_2
-			| Model::ClaudeOpus5_5
-			| Model::ClaudeSonnet5_5
+			| Model::ClaudeOpus5_6
+			| Model::ClaudeSonnet5_6
 			| Model::ClaudeHaiku5_5 => {
 				let llm = self.inner.anthropic.as_ref().ok_or_else(|| {
 					LlmsError::LlmNotConfigured("Anthropic".into())
@@ -357,7 +363,8 @@ impl Llms {
 				LlmProvider::request(llm, req).await.map(Into::into)
 			}
 			Model::Gemini4Carbon
-			| Model::GeminiFlash3_8
+			| Model::Gemini4Neon
+			| Model::GeminiHelium
 			| Model::GeminiFlash3_5Lite => {
 				let llm = self.inner.google.as_ref().ok_or_else(|| {
 					LlmsError::LlmNotConfigured("Google".into())
@@ -371,8 +378,8 @@ impl Llms {
 					})?;
 				LlmProvider::request(llm, req).await.map(Into::into)
 			}
-			Model::MistralLarge
-			| Model::MistralMedium
+			Model::MistralLarge4
+			| Model::Mistral5Flash
 			| Model::MistralSmall
 			| Model::Ministral14b => {
 				let llm = self.inner.mistral.as_ref().ok_or_else(|| {
@@ -380,7 +387,7 @@ impl Llms {
 				})?;
 				LlmProvider::request(llm, req).await.map(Into::into)
 			}
-			Model::Apertus8bInstruct => {
+			Model::Apertus1_5_70b => {
 				let llm = self.inner.publicai.as_ref().ok_or_else(|| {
 					LlmsError::LlmNotConfigured("PublicAI".into())
 				})?;

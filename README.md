@@ -13,28 +13,29 @@ Currently the following models are supported:
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub enum Model {
-	Gpt6_2Astra,
+	Gpt6_3Astra,
 	Gpt6_2Sol,
 	Gpt6Luna,
 
 	ClaudeFable5_2,
-	ClaudeOpus5_5,
-	ClaudeSonnet5_5,
+	ClaudeOpus5_6,
+	ClaudeSonnet5_6,
 	ClaudeHaiku5_5,
 
 	Gemini4Carbon,
-	GeminiFlash3_8,
+	Gemini4Neon,
+	GeminiHelium,
 	GeminiFlash3_5Lite,
 
 	Grok4_7,
 
-	MistralLarge,
-	MistralMedium,
+	MistralLarge4,
+	Mistral5Flash,
 	MistralSmall,
 	Ministral14b,
 
 	// At the moment tool calls are not supported
-	Apertus8bInstruct,
+	Apertus1_5_70b,
 
 	OpenRouter(Option<String>),
 }

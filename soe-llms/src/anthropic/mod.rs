@@ -122,8 +122,8 @@ impl LlmProvider for Anthropic {
 	) -> Result<Self::Stream, LlmsError> {
 		let model = match &req.model {
 			llms::Model::ClaudeFable5_2 => AnthropicModel::Fable5_2,
-			llms::Model::ClaudeOpus5_5 => AnthropicModel::Opus5_5,
-			llms::Model::ClaudeSonnet5_5 => AnthropicModel::Sonnet5_5,
+			llms::Model::ClaudeOpus5_6 => AnthropicModel::Opus5_6,
+			llms::Model::ClaudeSonnet5_6 => AnthropicModel::Sonnet5_6,
 			llms::Model::ClaudeHaiku5_5 => AnthropicModel::Haiku5_5,
 			m => unreachable!("unsupported model: {m:?}"),
 		};
@@ -330,8 +330,8 @@ impl From<llms::Tool> for ApiTool {
 #[derive(Debug, Clone, Copy)]
 pub enum AnthropicModel {
 	Fable5_2,
-	Opus5_5,
-	Sonnet5_5,
+	Opus5_6,
+	Sonnet5_6,
 	Haiku5_5,
 }
 
@@ -339,8 +339,8 @@ impl AnthropicModel {
 	pub fn as_str(&self) -> &'static str {
 		match self {
 			AnthropicModel::Fable5_2 => "claude-fable-5-2",
-			AnthropicModel::Opus5_5 => "claude-opus-5-5",
-			AnthropicModel::Sonnet5_5 => "claude-sonnet-5-5",
+			AnthropicModel::Opus5_6 => "claude-opus-5-6",
+			AnthropicModel::Sonnet5_6 => "claude-sonnet-5-6",
 			AnthropicModel::Haiku5_5 => "claude-haiku-5-5",
 		}
 	}
@@ -457,6 +457,9 @@ pub enum AnthropicError {
 	ResponseError { status: StatusCode, body: String },
 	#[error("API error: {error_type}: {message}")]
 	ApiError { error_type: String, message: String },
+	/// The response ended before the model was done.
+	#[error("response stopped early: {0}")]
+	Stopped(String),
 	#[error("Reqwest error: {0}")]
 	ReqwestError(#[from] reqwest::Error),
 }
@@ -478,8 +481,25 @@ impl From<AnthropicError> for LlmsError {
 				status: StatusCode::OK,
 				body: format!("{error_type}: {message}"),
 			},
+			e @ AnthropicError::Stopped(_) => LlmsError::Response {
+				status: StatusCode::OK,
+				body: e.to_string(),
+			},
 			AnthropicError::ReqwestError(e) => LlmsError::Reqwest(e),
 		}
+	}
+}
+
+/// Fails for responses that ended early: their text is incomplete and their
+/// tool calls must not be run.
+fn check_stop_reason(reason: Option<&str>) -> Result<(), AnthropicError> {
+	match reason {
+		Some(
+			reason @ ("refusal"
+			| "max_tokens"
+			| "model_context_window_exceeded"),
+		) => Err(AnthropicError::Stopped(reason.into())),
+		_ => Ok(()),
 	}
 }
 
@@ -507,6 +527,7 @@ pub struct ResponseStream {
 	/// `message_delta` (output) events. `None` until the first event with a
 	/// `usage` payload arrives.
 	usage: Option<llms::Usage>,
+	stop_reason: Option<String>,
 	done: bool,
 }
 
@@ -524,6 +545,7 @@ impl ResponseStream {
 			inner,
 			blocks: Vec::new(),
 			usage: None,
+			stop_reason: None,
 			done: false,
 		}
 	}
@@ -539,6 +561,8 @@ impl ResponseStream {
 	}
 
 	fn build_response(&mut self) -> Result<llms::Response, AnthropicError> {
+		check_stop_reason(self.stop_reason.as_deref())?;
+
 		let mut output = Vec::new();
 		for block in self.blocks.drain(..) {
 			match block {
@@ -610,7 +634,10 @@ impl LlmResponseStream for ResponseStream {
 					}
 					continue;
 				}
-				Event::MessageDelta { usage, .. } => {
+				Event::MessageDelta { delta, usage } => {
+					if delta.stop_reason.is_some() {
+						self.stop_reason = delta.stop_reason;
+					}
 					if let Some(usage) = usage {
 						self.usage
 							.get_or_insert_with(llms::Usage::default)
@@ -734,6 +761,17 @@ mod tests {
 				]
 			})
 		);
+	}
+
+	#[test]
+	fn responses_stopped_early_are_errors() {
+		for reason in ["refusal", "max_tokens", "model_context_window_exceeded"]
+		{
+			assert!(check_stop_reason(Some(reason)).is_err());
+		}
+		for reason in [None, Some("end_turn"), Some("tool_use")] {
+			assert!(check_stop_reason(reason).is_ok());
+		}
 	}
 
 	#[test]

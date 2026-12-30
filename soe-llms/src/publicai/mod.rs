@@ -108,7 +108,7 @@ impl LlmProvider for PublicAi {
 		}
 
 		let model = match &req.model {
-			llms::Model::Apertus8bInstruct => ApertusModel::Apertus8bInstruct,
+			llms::Model::Apertus1_5_70b => ApertusModel::Apertus1_5_70b,
 			m => unreachable!("unsupported model: {m:?}"),
 		};
 
@@ -140,13 +140,13 @@ pub struct Request {
 
 #[derive(Debug, Clone, Copy)]
 pub enum ApertusModel {
-	Apertus8bInstruct,
+	Apertus1_5_70b,
 }
 
 impl ApertusModel {
 	pub fn as_str(&self) -> &'static str {
 		match self {
-			ApertusModel::Apertus8bInstruct => "swiss-ai/apertus-8b-instruct",
+			ApertusModel::Apertus1_5_70b => "swiss-ai/apertus-v1.5-70b",
 		}
 	}
 }
