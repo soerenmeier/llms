@@ -29,6 +29,7 @@ async fn main() {
 			.google(read_env("../.env.google"))
 			.xai(read_env("../.env.xai"))
 			.mistral(read_env("../.env.mistral"))
+			.publicai(read_env("../.env.publicai"))
 			.openrouter(read_env("../.env.openrouter")),
 	);
 

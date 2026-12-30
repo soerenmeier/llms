@@ -29,7 +29,7 @@ pub enum Model {
     MistralSmall,
     Ministral14b,
 
-    // At the moment tool calls are not supported
+    /// Thinks only in requests without tools.
     Apertus1_5_70b,
 
     OpenRouter(Option<String>),

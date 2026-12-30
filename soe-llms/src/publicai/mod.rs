@@ -1,3 +1,5 @@
+mod thinking;
+
 use std::fmt;
 
 use reqwest::{
@@ -7,6 +9,8 @@ use reqwest::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tracing::{debug, trace};
+
+use thinking::ThinkingFilter;
 
 use crate::{
 	llms::{self, LlmProvider, LlmResponseStream, LlmsError},
@@ -34,18 +38,14 @@ impl PublicAi {
 		&self,
 		req: &Request,
 	) -> Result<ResponseStream, PublicAiError> {
-		if !req.tools.is_empty() {
-			return Err(PublicAiError::InvalidLlmResponse(
-				"tools are not supported by the PublicAI API".into(),
-			));
-		}
-
 		#[derive(Debug, Serialize)]
 		struct ApiReq<'a> {
 			model: &'a str,
 			messages: &'a Vec<ApiMessage>,
 			#[serde(skip_serializing_if = "Vec::is_empty")]
 			tools: &'a Vec<ApiTool>,
+			#[serde(skip_serializing_if = "Option::is_none")]
+			reasoning_effort: Option<ReasoningEffort>,
 			stream: bool,
 			stream_options: StreamOptions,
 		}
@@ -59,6 +59,7 @@ impl PublicAi {
 			model: req.model.as_str(),
 			messages: &req.messages,
 			tools: &req.tools,
+			reasoning_effort: req.reasoning_effort,
 			stream: true,
 			stream_options: StreamOptions {
 				include_usage: true,
@@ -103,9 +104,15 @@ impl LlmProvider for PublicAi {
 		&self,
 		req: &llms::Request,
 	) -> Result<Self::Stream, LlmsError> {
-		if req.reasoning_effort.is_some() {
-			debug!("reasoning_effort is ignored for PublicAi");
-		}
+		// Apertus doesn't support tool calls while thinking
+		let reasoning_effort = if req.tools.is_empty() {
+			req.reasoning_effort.map(Into::into)
+		} else {
+			if req.reasoning_effort.is_some() {
+				debug!("reasoning_effort is ignored for PublicAi with tools");
+			}
+			None
+		};
 
 		let model = match &req.model {
 			llms::Model::Apertus1_5_70b => ApertusModel::Apertus1_5_70b,
@@ -126,6 +133,7 @@ impl LlmProvider for PublicAi {
 			messages,
 			model,
 			tools: req.tools.iter().cloned().map(Into::into).collect(),
+			reasoning_effort,
 		})
 		.await
 		.map_err(Into::into)
@@ -136,6 +144,26 @@ pub struct Request {
 	pub messages: Vec<ApiMessage>,
 	pub model: ApertusModel,
 	pub tools: Vec<ApiTool>,
+	/// Any value turns thinking on, Apertus has no levels.
+	pub reasoning_effort: Option<ReasoningEffort>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ReasoningEffort {
+	Low,
+	Medium,
+	High,
+}
+
+impl From<llms::ReasoningEffort> for ReasoningEffort {
+	fn from(e: llms::ReasoningEffort) -> Self {
+		match e {
+			llms::ReasoningEffort::Low => ReasoningEffort::Low,
+			llms::ReasoningEffort::Medium => ReasoningEffort::Medium,
+			llms::ReasoningEffort::High => ReasoningEffort::High,
+		}
+	}
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -402,6 +430,7 @@ pub struct ResponseStream {
 	/// Accumulated text across all content deltas. `None` until the first
 	/// non-empty content delta arrives.
 	text: Option<String>,
+	thinking: ThinkingFilter,
 	/// Per-index tool call state. The index matches the `index` field in the
 	/// streaming delta and grows on demand.
 	tool_calls: Vec<ToolCallAccumulator>,
@@ -424,6 +453,7 @@ impl ResponseStream {
 		Self {
 			inner,
 			text: None,
+			thinking: ThinkingFilter::default(),
 			tool_calls: Vec::new(),
 			usage: None,
 			done: false,
@@ -433,6 +463,11 @@ impl ResponseStream {
 	fn build_response(&mut self) -> Result<llms::Response, PublicAiError> {
 		let mut output =
 			Vec::with_capacity(self.tool_calls.len() + 1 /* text */);
+
+		let rest = self.thinking.finish();
+		if !rest.is_empty() {
+			self.text.get_or_insert_default().push_str(&rest);
+		}
 
 		if let Some(text) = self.text.take() {
 			output.push(llms::Output::Text { content: text });
@@ -538,7 +573,9 @@ impl LlmResponseStream for ResponseStream {
 				}
 			}
 
-			if let Some(text) = choice.delta.content.filter(|t| !t.is_empty()) {
+			let text = choice.delta.content.unwrap_or_default();
+			let text = self.thinking.push(&text);
+			if !text.is_empty() {
 				self.text.get_or_insert_with(String::new).push_str(&text);
 				return Some(Ok(llms::LlmResponseEvent::TextDelta {
 					content: text,

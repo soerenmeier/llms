@@ -24,7 +24,8 @@ pub struct Request {
 /// - Google: `thinkingConfig.thinkingLevel`
 /// - OpenRouter: `reasoning.effort` (normalized across models; models
 ///   that don't reason ignore it)
-/// - xAI / Mistral / PublicAi: ignored
+/// - PublicAi: any level turns thinking on, ignored for requests with tools
+/// - xAI / Mistral: ignored
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReasoningEffort {
 	Low,
@@ -125,7 +126,7 @@ pub enum Model {
 	MistralSmall,
 	Ministral14b,
 
-	// At the moment tool calls are not supported
+	/// Thinks only in requests without tools.
 	Apertus1_5_70b,
 
 	OpenRouter(Option<String>),
@@ -173,6 +174,7 @@ impl Model {
 		Model::Mistral5Flash,
 		Model::MistralSmall,
 		Model::Ministral14b,
+		Model::Apertus1_5_70b,
 		Model::OpenRouter(None),
 	];
 
@@ -333,13 +335,6 @@ impl Llms {
 					if matches!(role, Role::Assistant) {
 						return Err(LlmsError::InvalidInput(
 							"image inputs require a user message".into(),
-						));
-					}
-
-					if matches!(req.model, Model::Apertus1_5_70b) {
-						return Err(LlmsError::InvalidInput(
-							"image inputs are not supported by Apertus1_5_70b"
-								.into(),
 						));
 					}
 				}
